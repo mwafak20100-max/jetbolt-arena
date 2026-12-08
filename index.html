@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.2.1 - release build -->
+<!-- Jetbolt Arena v1.2.2 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ tr.me td{background:rgba(255,210,74,.12)}
 <button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
-const VER='v1.2.1';
+const VER='v1.2.2';
 (()=>{'use strict';
 // ===================================================================
 // CONFIG / DATA
@@ -288,7 +288,7 @@ function doMelee(s,p){
   const dmg=hasCleaver(p)?200:55; p.mcd=.5; p.mt=.26;
   const cx=p.x+p.w/2+Math.cos(p.aim)*20, cy=p.y+14+Math.sin(p.aim)*10; pushEv(s,{k:'melee',x:cx,y:cy,o:p.id,a:p.aim});
   for(const q of s.players){ if(q===p||q.dead||friendly(s,p,q))continue; const dx=q.x+q.w/2-cx, dy=q.y+q.h/2-cy;
-    if(Math.abs(dx)<27&&Math.abs(dy)<30){ p.hits++; damage(s,q,dmg,p,'melee','melee',false); q.vx+=Math.cos(p.aim)*240; q.vy-=90; pushEv(s,{k:'meleehit',x:q.x+9,y:q.y+16}); break; } }
+    if(Math.abs(dx)<27&&Math.abs(dy)<30){ damage(s,q,dmg,p,'melee','melee',false); q.vx+=Math.cos(p.aim)*240; q.vy-=90; pushEv(s,{k:'meleehit',x:q.x+9,y:q.y+16}); break; } }
 }
 function explode(s,g){
   const R=g.R||115, DM=g.D||95; pushEv(s,{k:'boom',x:g.x,y:g.y,r:R});
@@ -1168,6 +1168,7 @@ function startDemo(){
 }
 function doPause(){ if(mode!=='play'||paused)return; paused=true; touches.clear(); Audio_.jet(0); $('sndBtn').textContent='SOUND: '+(Audio_.on?'ON':'OFF'); show('pause',true); }
 function resume(){ paused=false; last=0; show('pause',false); }
+function accStr(p){ if(!p||p.shots<5)return '-'; return Math.min(100,Math.round(p.hits/p.shots*100))+'%'; }
 function refreshRec(){ $('rec').textContent='Wins '+sget('wins',0)+'   Best match: '+sget('bestk',0)+' kills   \u00b7   '+VER; }
 function toMenu(){ paused=false; mode='menu'; show('pause',false);show('end',false);show('menu',true);show('setup',false); touches.clear(); Audio_.jet(0); refreshRec(); startDemo(); }
 function endMatch(){
@@ -1184,17 +1185,16 @@ function endMatch(){
   const mx=Math.max(1,list[0].kills);
   list.forEach((p,i)=>{ const tr=document.createElement('tr'); if(p.id===0)tr.className='me'; const n=document.createElement('td'); n.textContent=(i+1)+'. '+p.name; n.style.color=s.mode===1?TEAMC[p.team]:p.col; n.style.fontWeight='800'; n.style.textAlign='left'; if(i===0){const g=document.createElement('span');g.className='tag';g.textContent='MVP';n.appendChild(g);} tr.appendChild(n);
     const kt=document.createElement('td'); kt.innerHTML=''; const bb=document.createElement('span'); bb.className='bar'; bb.style.width=Math.max(3,p.kills/mx*46)+'px'; bb.style.background=s.mode===1?TEAMC[p.team]:p.col; kt.appendChild(bb); kt.appendChild(document.createTextNode(' '+p.kills)); tr.appendChild(kt);
-    const vals=[p.deaths,(p.shots?Math.min(100,Math.round(p.hits/p.shots*100)):0)+'%'].concat(s.mode===1?[p.caps]:[]); vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}); t.appendChild(tr); });
-  const acc_=me.shots?Math.min(100,Math.round(me.hits/me.shots*100)):0;
+    const vals=[p.deaths,accStr(p)].concat(s.mode===1?[p.caps]:[]); vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}); t.appendChild(tr); });
   if(win&&!surv){ sset('wins',(+sget('wins',0))+1); } if(me.kills>(+sget('bestk',0)))sset('bestk',me.kills);
   $('nextBtn').textContent=(mis&&win&&curMission+1<MISSIONS.length)?'NEXT MISSION':'NEXT ARENA';
   $('againBtn').textContent=mis?'RETRY':'REMATCH';
-  $('endFoot').textContent='Your accuracy '+acc_+'%   Longest streak '+me.best+'   Damage dealt '+Math.round(me.dealt)+'   Wins '+sget('wins',0);
+  $('endFoot').textContent='Your accuracy '+accStr(me)+'   Longest streak '+me.best+'   Damage dealt '+Math.round(me.dealt)+'   Wins '+sget('wins',0);
   if(surv){
     $('endTable').style.display='none';
     $('againBtn').style.display=''; $('nextBtn').style.display='none'; $('menuBtn').style.display='none';
     $('againBtn').textContent='REMATCH';
-    $('endFoot').innerHTML='Waves survived '+clr+' &nbsp;&nbsp; Best '+(+sget('survb',0))+'<br>Kills '+me.kills+' &nbsp;&nbsp; Accuracy '+acc_+'% &nbsp;&nbsp; Damage '+Math.round(me.dealt);
+    $('endFoot').innerHTML='Waves survived '+clr+' &nbsp;&nbsp; Best '+(+sget('survb',0))+'<br>Kills '+me.kills+' &nbsp;&nbsp; Accuracy '+accStr(me)+' &nbsp;&nbsp; Damage '+Math.round(me.dealt);
   } else {
     $('endTable').style.display=''; $('nextBtn').style.display=''; $('menuBtn').style.display=''; $('againBtn').style.display='';
   }
@@ -1225,4 +1225,4 @@ requestAnimationFrame(frame);
 })();
 </script>
 </body>
-     </html>
+</html>
