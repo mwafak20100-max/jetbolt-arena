@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.2.2 - release build -->
+<!-- Jetbolt Arena v1.2.3 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ tr.me td{background:rgba(255,210,74,.12)}
 <button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
-const VER='v1.2.2';
+const VER='v1.2.3';
 (()=>{'use strict';
 // ===================================================================
 // CONFIG / DATA
@@ -611,7 +611,7 @@ const Audio_={ctx:null,on:true,noise:null,jetG:null,master:null,vt:0,voices:0,
 // ===================================================================
 const cv=document.getElementById('c'); const cx_=cv.getContext('2d',{alpha:false});
 let cw=0,ch=0,dpr=1;
-const settings={diff:+sget('diff',1),bots:+sget('bots',3),map:Math.min(+sget('map',0),MAPS.length-2),mode:+sget('mode',0),time:+sget('time',390),mm:+sget('mm',1),snd:+sget('snd',1)};
+const settings={diff:+sget('diff',0),bots:+sget('bots',3),map:Math.min(+sget('map',0),MAPS.length-2),mode:+sget('mode',0),time:+sget('time',390),mm:+sget('mm',1),snd:+sget('snd',1)};
 if(![0,1,2].includes(settings.mode))settings.mode=0; if(![120,240,390].includes(settings.time))settings.time=390;
 Audio_.on=settings.snd===1;
 settings.map=Math.max(0,Math.min(settings.map|0,MAPS.length-2));
