@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.1.1 - release build -->
+<!-- Jetbolt Arena v1.1.2 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -1144,7 +1144,8 @@ function startDemo(){
 }
 function doPause(){ if(mode!=='play'||paused)return; paused=true; touches.clear(); Audio_.jet(0); $('sndBtn').textContent='SOUND: '+(Audio_.on?'ON':'OFF'); show('pause',true); }
 function resume(){ paused=false; last=0; show('pause',false); }
-function refreshRec(){ $('rec').textContent='Wins '+sget('wins',0)+'   Best match: '+sget('bestk',0)+' kills   \u00b7   build 2'; }
+const VER='v1.1.2';
+function refreshRec(){ $('rec').textContent='Wins '+sget('wins',0)+'   Best match: '+sget('bestk',0)+' kills   \u00b7   '+VER; }
 function toMenu(){ paused=false; mode='menu'; show('pause',false);show('end',false);show('menu',true);show('setup',false); touches.clear(); Audio_.jet(0); refreshRec(); startDemo(); }
 function endMatch(){
   mode='end'; touches.clear(); Audio_.jet(0); const me=state.players[0]; const s=state;
