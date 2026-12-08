@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.1.0 - release build -->
+<!-- Jetbolt Arena v1.1.1 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -990,7 +990,7 @@ function drawHUD(t){
     if(state.mode===1){ cx_.fillStyle=TEAMC[0]; cx_.fillText(state.caps[0],bx+28*u,c.y+32*u); cx_.fillStyle='#fff'; cx_.fillText(':',bx+45*u,c.y+31*u); cx_.fillStyle=TEAMC[1]; cx_.fillText(state.caps[1],bx+62*u,c.y+32*u); }
     else { let rank=1; for(const p of state.players)if(p.kills>me.kills)rank++; cx_.fillStyle='#ffd24a'; cx_.fillText('KILLS '+me.kills,bx+(state.mode===2?45:30)*u,c.y+32*u); if(state.mode!==2){ cx_.fillStyle='rgba(255,255,255,.75)'; cx_.font='bold '+(10*u)+'px sans-serif'; cx_.fillText('#'+rank+'/'+state.players.length,bx+72*u,c.y+32*u); } } }
   // mission objective
-  if(state.mis){ const M=state.mis,g=M.goal,me0=state.players[0]; let txt='',f=0;
+  if(state.mis&&!state.over){ const M=state.mis,g=M.goal,me0=state.players[0]; let txt='',f=0;
     if(g.t==='kills'){ txt='KILL '+me0.kills+' / '+g.n+' BOTS'; f=me0.kills/g.n; }
     else if(g.t==='caps'){ txt='CAPTURE '+state.caps[0]+' / '+g.n+' FLAGS'; f=state.caps[0]/g.n; }
     else if(g.t==='survive'){ txt='STAY ALIVE '+Math.floor(M.surv)+'s / '+g.n+'s'; f=M.surv/g.n; }
@@ -1024,14 +1024,14 @@ function drawHUD(t){
     for(const tt of touches.values()){ if(tt.t!=='L'&&tt.t!=='R')continue; if(tt.t==='L')hasL=true; else hasR=true; stick(tt.ox,tt.oy,tt.x,tt.y,R,tt.t==='R'); }
     const lg={x:cw*.13,y:ch*.72}, rg={x:cw*.84,y:ch*.72};
     if(!hasL&&touchCap)ghost(lg.x,lg.y,R,coach&&!coach.fly?'':'MOVE / FLY'); if(!hasR&&touchCap)ghost(rg.x,rg.y,R,coach&&!coach.fire?'':'AIM / FIRE');
-    if(coach)drawCoach(L,lg,rg,R,hasL,hasR,t);
+    if(coach&&!state.over)drawCoach(L,lg,rg,R,hasL,hasR,t);
     // take tile
     if(takeId>=0){ const k=state.pickups.find(q=>q.id===takeId); if(k){ const tk=L.take,W=WEAPONS[k.type]; cx_.fillStyle='rgba(12,26,40,.82)'; rrect(tk.x,tk.y,tk.w,tk.h,9*u); cx_.fill(); cx_.strokeStyle=W.col; cx_.lineWidth=2.5; cx_.stroke(); drawGunIcon(k.type,tk.x+36*u,tk.y+tk.h/2,56*u); cx_.textAlign='left'; cx_.fillStyle='#fff'; cx_.font='bold '+(13*u)+'px sans-serif'; cx_.fillText(W.n,tk.x+72*u,tk.y+19*u); cx_.font='bold '+(9.5*u)+'px sans-serif'; cx_.fillStyle='#ffd24a'; cx_.fillText('TAP TO TAKE',tk.x+72*u,tk.y+33*u); cx_.fillStyle='rgba(255,255,255,.6)'; cx_.fillText(W.mel?'melee':(k.mag!==undefined?k.mag:W.mag)+' rounds',tk.x+72*u,tk.y+43*u); } }
   }
   // dead overlay / banner / toast
   if(me.dead&&!state.over&&!demo){ cx_.fillStyle='rgba(0,0,0,.28)'; cx_.fillRect(0,0,cw,ch); cx_.textAlign='center'; cx_.fillStyle='#fff'; cx_.font='bold '+(20*u)+'px sans-serif'; cx_.fillText('Respawning in '+Math.max(1,Math.ceil(me.respawn)),cw/2,ch*.55); }
-  if(banner){ cx_.textAlign='center'; cx_.globalAlpha=Math.min(1,banner.t*2); cx_.fillStyle=banner.col||'#ff6b5a'; cx_.font='900 '+(28*u)+'px sans-serif'; cx_.fillText(banner.txt,cw/2,ch*.36); if(banner.sub){cx_.font='bold '+(14*u)+'px sans-serif';cx_.fillStyle='#fff';cx_.fillText(banner.sub,cw/2,ch*.36+22*u);} cx_.globalAlpha=1; }
-  if(toast){ cx_.textAlign='center'; cx_.globalAlpha=Math.min(1,toast.t); cx_.fillStyle='rgba(0,0,0,.45)'; const tw=cx_.measureText(toast.txt).width; cx_.font='bold '+(14*u)+'px sans-serif'; const w2=cx_.measureText(toast.txt).width+20*u; cx_.fillRect(cw/2-w2/2,ch*.22-15*u,w2,22*u); cx_.fillStyle='#fff'; cx_.fillText(toast.txt,cw/2,ch*.22); cx_.globalAlpha=1; }
+  if(banner&&!state.over){ cx_.textAlign='center'; cx_.globalAlpha=Math.min(1,banner.t*2); cx_.fillStyle=banner.col||'#ff6b5a'; cx_.font='900 '+(28*u)+'px sans-serif'; cx_.fillText(banner.txt,cw/2,ch*.36); if(banner.sub){cx_.font='bold '+(14*u)+'px sans-serif';cx_.fillStyle='#fff';cx_.fillText(banner.sub,cw/2,ch*.36+22*u);} cx_.globalAlpha=1; }
+  if(toast&&!state.over){ cx_.textAlign='center'; cx_.globalAlpha=Math.min(1,toast.t); cx_.fillStyle='rgba(0,0,0,.45)'; const tw=cx_.measureText(toast.txt).width; cx_.font='bold '+(14*u)+'px sans-serif'; const w2=cx_.measureText(toast.txt).width+20*u; cx_.fillRect(cw/2-w2/2,ch*.22-15*u,w2,22*u); cx_.fillStyle='#fff'; cx_.fillText(toast.txt,cw/2,ch*.22); cx_.globalAlpha=1; }
   if(hitMarks.length){ const hx=cw/2,hy=ch/2,r=10*u; cx_.strokeStyle=hitMarks[0].head?'#ffd24a':'#fff'; cx_.lineWidth=3; cx_.globalAlpha=Math.min(1,hitMarks[0].t*8); cx_.beginPath(); cx_.moveTo(hx-r,hy-r);cx_.lineTo(hx-r/2,hy-r/2);cx_.moveTo(hx+r,hy-r);cx_.lineTo(hx+r/2,hy-r/2);cx_.moveTo(hx-r,hy+r);cx_.lineTo(hx-r/2,hy+r/2);cx_.moveTo(hx+r,hy+r);cx_.lineTo(hx+r/2,hy+r/2); cx_.stroke(); cx_.globalAlpha=1; }
   if(me.emp>0&&!me.dead){ cx_.textAlign='center'; cx_.fillStyle='#bfc0ff'; cx_.font='bold '+(12*u)+'px sans-serif'; cx_.fillText('EMP: JETPACK OFFLINE',cw/2,ch*.3); }
   if(hurtFlash>0){ const g=cx_.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.3,cw/2,ch/2,Math.max(cw,ch)*.7); g.addColorStop(0,'rgba(255,0,0,0)'); g.addColorStop(1,'rgba(255,0,0,'+(hurtFlash*1.2)+')'); cx_.fillStyle=g; cx_.fillRect(0,0,cw,ch); }
