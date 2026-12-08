@@ -1,3 +1,4 @@
+<!-- Jetbolt Arena v1.1.0 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -98,12 +99,12 @@ const DT=1/120, G=1150, PW=18, PH=38, MAXV=205, MAXUP=300, MAXFALL=720;
 // Weapon table. Names, stats and art are our own. Behaviours follow the genre:
 // two carried guns, clip + reserve, burst fire, spin-up minigun, one-shot headshots, utility and explosive guns.
 const WEAPONS={
- pistol: {n:'Pip',       cls:'pistol', dmg:10, rate:.24, spread:.03,  speed:900,  life:.5,  mag:15, res:45,  reload:1.0, pellets:1, kick:10,  range:380, len:8,  col:'#cfd8e3', zoom:1, rank:1},
- magnum: {n:'Thumper',   cls:'pistol', dmg:24, rate:.5,  spread:.015, speed:1000, life:.9,  mag:6,  res:36,  reload:1.5, pellets:1, kick:90,  range:650, len:12, col:'#ffe08a', zoom:2, rank:4},
- uzi:    {n:'Zipper',    cls:'smg',    dmg:8,  rate:.06, spread:.09,  speed:880,  life:.5,  mag:40, res:240, reload:1.3, pellets:1, kick:12,  range:420, len:11, col:'#ffd24a', zoom:1, rank:3},
- hawk:   {n:'Hawk',      cls:'pistol', dmg:30, rate:.4,  spread:.02,  speed:1050, life:.9,  mag:8,  res:45,  reload:1.5, pellets:1, kick:110, range:700, len:13, col:'#d9dee6', zoom:2, rank:4.5},
- gilt:   {n:'Gilt Hawk', cls:'pistol', dmg:34, rate:.4,  spread:.015, speed:1150, life:1.0, mag:8,  res:60,  reload:1.5, pellets:1, kick:110, range:800, len:14, col:'#ffcf3d', zoom:2, rank:5},
- tec9:   {n:'Stitcher',  cls:'smg',    dmg:9,  rate:.075,spread:.05,  speed:900,  life:.6,  mag:40, res:240, reload:1.4, pellets:1, kick:14,  range:450, len:11, col:'#9fe8ff', zoom:1, rank:3},
+ pistol: {n:'Pip',       cls:'pistol', dmg:10, rate:.24, spread:.03,  speed:900,  life:.5,  mag:15, res:45,  reload:1.0, pellets:1, kick:10,  range:380, len:8,  col:'#cfd8e3', zoom:1, rank:1, dual:1},
+ magnum: {n:'Thumper',   cls:'pistol', dmg:24, rate:.5,  spread:.015, speed:1000, life:.9,  mag:6,  res:36,  reload:1.5, pellets:1, kick:90,  range:650, len:12, col:'#ffe08a', zoom:2, rank:4, dual:1},
+ uzi:    {n:'Zipper',    cls:'smg',    dmg:8,  rate:.06, spread:.09,  speed:880,  life:.5,  mag:40, res:240, reload:1.3, pellets:1, kick:12,  range:420, len:11, col:'#ffd24a', zoom:1, rank:3, dual:1},
+ hawk:   {n:'Hawk',      cls:'pistol', dmg:30, rate:.4,  spread:.02,  speed:1050, life:.9,  mag:8,  res:45,  reload:1.5, pellets:1, kick:110, range:700, len:13, col:'#d9dee6', zoom:2, rank:4.5, dual:1},
+ gilt:   {n:'Gilt Hawk', cls:'pistol', dmg:34, rate:.4,  spread:.015, speed:1150, life:1.0, mag:8,  res:60,  reload:1.5, pellets:1, kick:110, range:800, len:14, col:'#ffcf3d', zoom:2, rank:5, dual:1},
+ tec9:   {n:'Stitcher',  cls:'smg',    dmg:9,  rate:.075,spread:.05,  speed:900,  life:.6,  mag:40, res:240, reload:1.4, pellets:1, kick:14,  range:450, len:11, col:'#9fe8ff', zoom:1, rank:3, dual:1},
  cleaver:{n:'Cleaver',   cls:'melee',  dmg:200,rate:.55, spread:0,    speed:0,    life:0,   mag:0,  res:0,   reload:0,   pellets:0, kick:0,   range:34,  len:16, col:'#e8f0ff', zoom:1, rank:2, mel:1},
  mp5:    {n:'Chatter',   cls:'smg',    dmg:9,  rate:.07, spread:.07,  speed:920,  life:.6,  mag:50, res:250, reload:1.5, pellets:1, kick:12,  range:480, len:15, col:'#8ce0a8', zoom:1, rank:3.5},
  ak:     {n:'Bruiser',   cls:'rifle',  dmg:13, rate:.1,  spread:.08,  speed:1000, life:.8,  mag:30, res:210, reload:1.7, pellets:1, kick:20,  range:650, len:19, col:'#ff9a5a', zoom:2, rank:6},
@@ -283,9 +284,18 @@ function explode(s,g){
     const nx=d>1?dx/d:0, ny=d>1?dy/d:-1; p.vx+=nx*650*f; p.vy+=ny*650*f-120*f; }}
   for(let i=s.mines.length-1;i>=0;i--){ const m=s.mines[i]; if(Math.hypot(m.x-g.x,m.y-g.y)<R*.5&&m.arm<=0&&g.k!=='chain'){ s.mines.splice(i,1); explode(s,{x:m.x,y:m.y,o:m.o,R:100,D:85,w:'mine',k:'chain'}); } }
 }
+function dualOn(p){ return !!(p.wp&&p.wp[0]&&p.wp[1]&&p.wp[0].id===p.wp[1].id&&WEAPONS[p.wp[0].id]&&WEAPONS[p.wp[0].id].dual); }
 function takeWeapon(s,p,k){
   const id=k.type, W=WEAPONS[id]; const have=p.wp.findIndex(w=>w&&w.id===id);
-  if(have>=0){ const wd=p.wp[have]; if(W.res>0){ if(wd.res>=W.res&&wd.mag>=W.mag)return false; wd.res=Math.min(W.res,wd.res+Math.ceil(W.res/2)+W.mag); } else wd.mag=W.mag; }
+  if(have>=0){
+    const other=p.wp[1-have];
+    if(W.dual&&p.id===human&&!(other&&other.id===id)){
+      p.wp[1-have]={id,mag:W.mag,res:W.res}; p.cur=have; p.reload=0; p.cd=Math.max(p.cd,.25); p.dh=0;
+      if(k.drop)k.t=-1; else k.t=respT(id,s.mode);
+      pushEv(s,{k:'pick',x:k.x,y:k.y,o:p.id,type:id,w:1}); pushEv(s,{k:'dual',o:p.id,type:id});
+      return true;
+    }
+    const wd=p.wp[have]; if(W.res>0){ if(wd.res>=W.res&&wd.mag>=W.mag)return false; wd.res=Math.min(W.res,wd.res+Math.ceil(W.res/2)+W.mag); } else wd.mag=W.mag; }
   else {
     const slot=p.wp[1]?p.cur:1; const old=p.wp[slot];
     if(old)s.pickups.push({id:s.pid++,x:p.x+p.w/2,y:p.y+PH-16,type:old.id,t:0,nt:1.2,mag:old.mag,res:old.res,drop:1,ttl:25});
@@ -328,6 +338,19 @@ function step(s,inputs,dt){
     p.cd=Math.max(0,p.cd-dt); if(p.heat>0)p.heat=Math.max(0,p.heat-1.6*dt);
     if(inp.swap&&p.wp[1]){ p.cur=1-p.cur; p.reload=0; p.burst=0; p.spin=0; p.cd=Math.max(p.cd,.25); pushEv(s,{k:'swap',o:p.id}); }
     const wd=p.wp[p.cur], W=WEAPONS[wd.id]; const rl0=p.reload;
+    const DU=dualOn(p)&&!W.mel;
+    if(DU){
+      for(const g of p.wp){ if(g.rl>0){ g.rl-=dt; if(g.rl<=0){ g.rl=0; const tk=Math.min(W.mag-g.mag,g.res); g.mag+=tk; g.res-=tk; pushEv(s,{k:'reloaded',o:p.id}); } } }
+      if(inp.reload)for(const g of p.wp){ if(g.mag<W.mag&&g.res>0&&!(g.rl>0)){ g.rl=W.reload; pushEv(s,{k:'reload',o:p.id,x:p.x,y:p.y}); } }
+      if(inp.fire&&p.cd<=0){
+        let h=p.dh?0:1; if(p.wp[h].mag<=0||p.wp[h].rl>0)h=1-h;
+        const g=p.wp[h];
+        if(g.mag>0&&!(g.rl>0)){ const WD={}; for(const kk in W)WD[kk]=W[kk]; WD.spread=W.spread*1.6; launch(s,p,WD,g.id,h); g.mag--; p.cd=W.rate*.55; p.dh=h; if(g.mag<=0&&g.res>0)g.rl=W.reload; }
+        else for(const q of p.wp){ if(q.mag<=0&&q.res>0&&!(q.rl>0))q.rl=W.reload; }
+      }
+      if(inp.melee&&p.mcd<=0)doMelee(s,p);
+    }
+    if(!DU){
     if(inp.reload&&!W.mel&&p.reload<=0&&W.res>0&&wd.mag<W.mag&&wd.res>0)p.reload=W.reload;
     if(p.reload>0){ p.reload-=dt; if(p.reload<=0){ p.reload=0; if(W.res===0)wd.mag=W.mag; else { const tk=Math.min(W.mag-wd.mag,wd.res); wd.mag+=tk; wd.res-=tk; } pushEv(s,{k:'reloaded',o:p.id}); } }
     if(W.mel){ if(inp.fire&&p.mcd<=0)doMelee(s,p); }
@@ -340,6 +363,7 @@ function step(s,inputs,dt){
     }
     if(rl0<=0&&p.reload>0)pushEv(s,{k:'reload',o:p.id,x:p.x,y:p.y});
     if(inp.melee&&p.mcd<=0)doMelee(s,p);
+    }
     // grenades
     if(inp.nade&&p.gcd<=0&&p.gr[p.gt]>0){ const gt=p.gt; p.gr[gt]--; p.gcd=.4; const cx=p.x+p.w/2,cy=p.y+10;
       s.grenades.push({x:cx+Math.cos(p.aim)*14,y:cy+Math.sin(p.aim)*14,w:8,h:8,vx:Math.cos(p.aim)*(gt==='mine'?620:520)+p.vx*.6,vy:Math.sin(p.aim)*(gt==='mine'?620:520)-(gt==='mine'?0:60)+p.vy*.4,t:gt==='gas'?1.3:gt==='emp'?1.3:1.7,o:p.id,k:gt}); pushEv(s,{k:'throw',o:p.id});
@@ -850,6 +874,7 @@ function drawPlayer(p,t){
   cx_.strokeStyle='#f0dcc0'; cx_.lineWidth=3.6; cx_.beginPath(); cx_.moveTo(0,0); cx_.lineTo(7,0); cx_.stroke(); cx_.strokeStyle=p.col; cx_.lineWidth=4.8; cx_.beginPath(); cx_.moveTo(0,0); cx_.lineTo(3,0); cx_.stroke();
   if(W.mel||sw>=0){ if(W.mel)drawGun(p.wp[p.cur].id); else { cx_.fillStyle='#f0dcc0'; cx_.beginPath(); cx_.arc(9,0,3,0,6.3); cx_.fill(); } }
   else {
+    if(W.dual&&p.wp[0]&&p.wp[1]&&p.wp[0].id===p.wp[1].id){ cx_.save(); cx_.translate(-1.5,-5.5); drawGun(p.wp[1-p.cur].id); cx_.restore(); }
     drawGun(p.wp[p.cur].id);
     cx_.strokeStyle='#f0dcc0'; cx_.lineWidth=3; const bx=5+W.len*.55; cx_.beginPath(); cx_.moveTo(1,2); cx_.lineTo(bx*.5+1,5.5); cx_.lineTo(bx,1.5); cx_.stroke(); cx_.fillStyle='#e6cfae'; cx_.beginPath(); cx_.arc(bx,1.5,2,0,6.3); cx_.fill();
     if(W.spin&&p.spin>0){ cx_.fillStyle='rgba(255,170,90,'+(.35*p.spin)+')'; cx_.fillRect(W.len-2,-5,6,10); }
@@ -975,11 +1000,11 @@ function drawHUD(t){
     cx_.textAlign='center'; cx_.font='bold '+(10.5*u)+'px sans-serif'; cx_.fillStyle='#ffd24a'; cx_.fillText('M'+(M.i+1)+'  '+txt,cw/2,my+13*u);
     if(g.t!=='win'){ cx_.fillStyle='rgba(255,255,255,.2)'; cx_.fillRect(mx+6*u,my+16.5*u,wd-12*u,2.5*u); cx_.fillStyle='#67e060'; cx_.fillRect(mx+6*u,my+16.5*u,(wd-12*u)*Math.max(0,Math.min(1,f)),2.5*u); } }
   // weapon panel (top-right): tap to swap
-  { const w=L.wpanel, wd=me.wp[me.cur], W=WEAPONS[wd.id]; cx_.fillStyle='rgba(12,26,40,.62)'; rrect(w.x,w.y,w.w,w.h,8*u); cx_.fill(); cx_.strokeStyle='rgba(255,255,255,.4)'; cx_.lineWidth=1.5; cx_.stroke();
+  { const w=L.wpanel, wd=me.wp[me.cur], W=WEAPONS[wd.id], du=dualOn(me); cx_.fillStyle='rgba(12,26,40,.62)'; rrect(w.x,w.y,w.w,w.h,8*u); cx_.fill(); cx_.strokeStyle='rgba(255,255,255,.4)'; cx_.lineWidth=1.5; cx_.stroke();
     drawGunIcon(wd.id,w.x+34*u,w.y+17*u,52*u); cx_.textAlign='right'; cx_.font='bold '+(13*u)+'px sans-serif';
     const empty=!W.mel&&wd.mag<=0&&wd.res<=0&&W.res>0; cx_.fillStyle=me.reload>0?'#ffcb3a':(empty?'#ff6b5a':'#fff');
-    cx_.fillText(W.mel?'MELEE':(me.reload>0?'RELOAD':empty?'EMPTY':(String(wd.mag).padStart(3,'0')+(W.res>0?' '+String(wd.res).padStart(3,'0'):''))),w.x+w.w-6*u,w.y+16*u);
-    const o=me.wp[1-me.cur]; cx_.font='bold '+(8.5*u)+'px sans-serif'; cx_.fillStyle='rgba(255,255,255,.65)'; cx_.fillText(o?'SWAP: '+WEAPONS[o.id].n:(W.zoom>1?'ZOOM 1-'+W.zoom+'X':'NO ZOOM'),w.x+w.w-6*u,w.y+31*u);
+    cx_.fillText(W.mel?'MELEE':(du?(String(me.wp[0].mag).padStart(3,'0')+'|'+String(me.wp[1].mag).padStart(3,'0')):(me.reload>0?'RELOAD':empty?'EMPTY':(String(wd.mag).padStart(3,'0')+(W.res>0?' '+String(wd.res).padStart(3,'0'):'')))),w.x+w.w-6*u,w.y+16*u);
+    const o=me.wp[1-me.cur]; cx_.font='bold '+(8.5*u)+'px sans-serif'; cx_.fillStyle=du?'#ffd24a':'rgba(255,255,255,.65)'; cx_.fillText(du?'DUAL WIELD':(o?'SWAP: '+WEAPONS[o.id].n:(W.zoom>1?'ZOOM 1-'+W.zoom+'X':'NO ZOOM')),w.x+w.w-6*u,w.y+31*u);
     if(o)drawGunIcon(o.id,w.x+34*u,w.y+33*u,22*u,.55); }
   // pause
   { const b=L.pause; cx_.fillStyle='rgba(0,0,0,.4)'; cx_.beginPath(); cx_.arc(b.x,b.y,b.r,0,6.3); cx_.fill(); cx_.fillStyle='#fff'; cx_.fillRect(b.x-5*u,b.y-6*u,3.5*u,12*u); cx_.fillRect(b.x+1.5*u,b.y-6*u,3.5*u,12*u); }
@@ -1160,10 +1185,10 @@ bindTap('tipsBtn',()=>{ sset('seen','0'); $('tipsBtn').textContent='TIPS WILL SH
 bindTap('resBtn',resume); bindTap('quitBtn',toMenu);
 bindTap('sndBtn',()=>{ settings.snd=settings.snd?0:1; sset('snd',settings.snd); Audio_.on=settings.snd===1; $('sndBtn').textContent='SOUND: '+(Audio_.on?'ON':'OFF'); sync(); });
 
-window.__jb={ get state(){return state;}, makeState, step, botInput, brains, MAPS, WEAPONS, settings, startMatch, get fps(){return fps;}, perf, get mode(){return mode;}, set demo(v){demo=v;}, setHuman(i){human=i;}, skillBase, clearBrains(){for(const k in brains)delete brains[k];}, get coach(){return coach;}, get takeId(){return takeId;}, set zoom(v){zoomLvl=v;}, pend, layout, hudRects, pickupZones, stickR, view, get dpr(){return dpr;} };
+window.__jb={ get state(){return state;}, makeState, step, botInput, brains, MAPS, WEAPONS, settings, startMatch, get fps(){return fps;}, perf, get mode(){return mode;}, set demo(v){demo=v;}, setHuman(i){human=i;}, skillBase, clearBrains(){for(const k in brains)delete brains[k];}, get coach(){return coach;}, get takeId(){return takeId;}, set zoom(v){zoomLvl=v;}, pend, layout, hudRects, pickupZones, stickR, view, get dpr(){return dpr;}, get zoom(){return zoomLvl;} };
 try{ startDemo(); }catch(e){ if(window.__err)window.__err(e&&e.message?e.message:String(e)); }
 requestAnimationFrame(frame);
 })();
 </script>
 </body>
- </html>
+</html>
