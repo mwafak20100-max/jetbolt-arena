@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.2.0 - release build -->
+<!-- Jetbolt Arena v1.2.1 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ tr.me td{background:rgba(255,210,74,.12)}
 <button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
-const VER='v1.2.0';
+const VER='v1.2.1';
 (()=>{'use strict';
 // ===================================================================
 // CONFIG / DATA
@@ -184,6 +184,7 @@ const MISSIONS=[
  {n:'Hard Target',d:'Win on Cliffside against hard bots',map:6,mode:0, bots:5, diff:2, time:300, goal:{t:'win'}},
  {n:'Last Stand', d:'Survive 90 seconds against 5 bots',map:4, mode:0, bots:5, diff:2, time:150, goal:{t:'survive',n:90}}
 ];
+const SGT_END=['That is enough, soldier. Fall back.','You held longer than most. Rest.','They got you. Learn the ground and go again.','Good fight. Next time, keep moving.'];
 const SGT=['On your feet. They are already moving.','More of them. Keep your feet off the ground.','Nice shooting, soldier. Do it again.','Reload when you can, not when you must.','They are getting braver. Stay high.','Still standing. Good. Keep it that way.'];
 const NAMES=['Rook','Vex','Mako','Juno','Pike'];
 const COLORS=['#38d6ff','#ff7a3d','#b57bff','#8be04a','#ff5fa2','#f2d544'];
@@ -224,8 +225,12 @@ function survWave(s){
 function solids(s){return MAPS[s.mapId].solids;}
 function respawn(s,p){
   const m=MAPS[s.mapId]; let best=null,bd=-1;
-  for(let k=0;k<m.spawns.length;k++){
-    const sp=m.spawns[k]; if(s.mode===1&&((p.team===0)!==(sp[0]<m.w*.5)))continue; let md=1e9;
+  const cand=[]; for(const sp of m.spawns){ if(s.mode===1&&((p.team===0)!==(sp[0]<m.w*.5)))continue;
+    let onPick=false; for(const kk of s.pickups){ if(kk.t!==0||kk.nt>0)continue; if(Math.abs(kk.x-sp[0])<34&&Math.abs(kk.y-(sp[1]-16))<34){onPick=true;break;} }
+    if(!onPick)cand.push(sp); }
+  const use=cand.length?cand:m.spawns;
+  for(let k=0;k<use.length;k++){
+    const sp=use[k]; let md=1e9;
     for(const o of s.players){ if(o===p||o.dead||(s.mode===1&&o.team===p.team))continue; const d=Math.hypot(o.x-sp[0],o.y-sp[1]); if(d<md)md=d; }
     md+=rnd(s)*250; if(md>bd){bd=md;best=sp;}
   }
@@ -1173,7 +1178,7 @@ function endMatch(){
   $('nextBtn').style.display=surv?'none':'';
   const T=$('endTitle'); T.textContent=surv?('SURVIVED '+clr+(clr===1?' WAVE':' WAVES')):(mis?(win?'MISSION COMPLETE':'MISSION FAILED'):(draw?'DRAW':win?'VICTORY':'DEFEAT')); T.style.color=draw?'#cfe3f5':win?'#ffd24a':'#ff6b5a';
   const list=[...s.players].sort((a,b)=>(b.kills-a.kills)||(a.deaths-b.deaths));
-  $('endSub').textContent=surv?('SGT: '+SGT[Math.max(0,clr-1)%SGT.length]+'   Best: '+(+sget('survb',0))+((+sget('survb',0))===1?' wave':' waves')):mis?('Mission '+(mis.i+1)+': '+mis.name+' - '+mis.d):s.mode===1?('Blue '+s.caps[0]+'  :  '+s.caps[1]+' Red'):(s.winner===0?'You finished first with '+me.kills+' kills.':s.players[s.winner].name+' finished first with '+s.players[s.winner].kills+' kills.');
+  $('endSub').textContent=surv?('SGT: '+SGT_END[Math.max(0,clr)%SGT_END.length]):mis?('Mission '+(mis.i+1)+': '+mis.name+' - '+mis.d):s.mode===1?('Blue '+s.caps[0]+'  :  '+s.caps[1]+' Red'):(s.winner===0?'You finished first with '+me.kills+' kills.':s.players[s.winner].name+' finished first with '+s.players[s.winner].kills+' kills.');
   const t=$('endTable'); t.innerHTML='';
   const hd=document.createElement('tr'); ['','Kills','Deaths','Acc'].concat(s.mode===1?['Caps']:[]).forEach(h=>{const th=document.createElement('th');th.textContent=h;hd.appendChild(th);}); t.appendChild(hd);
   const mx=Math.max(1,list[0].kills);
@@ -1181,10 +1186,18 @@ function endMatch(){
     const kt=document.createElement('td'); kt.innerHTML=''; const bb=document.createElement('span'); bb.className='bar'; bb.style.width=Math.max(3,p.kills/mx*46)+'px'; bb.style.background=s.mode===1?TEAMC[p.team]:p.col; kt.appendChild(bb); kt.appendChild(document.createTextNode(' '+p.kills)); tr.appendChild(kt);
     const vals=[p.deaths,(p.shots?Math.min(100,Math.round(p.hits/p.shots*100)):0)+'%'].concat(s.mode===1?[p.caps]:[]); vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}); t.appendChild(tr); });
   const acc_=me.shots?Math.min(100,Math.round(me.hits/me.shots*100)):0;
-  if(win){ sset('wins',(+sget('wins',0))+1); } if(me.kills>(+sget('bestk',0)))sset('bestk',me.kills);
+  if(win&&!surv){ sset('wins',(+sget('wins',0))+1); } if(me.kills>(+sget('bestk',0)))sset('bestk',me.kills);
   $('nextBtn').textContent=(mis&&win&&curMission+1<MISSIONS.length)?'NEXT MISSION':'NEXT ARENA';
   $('againBtn').textContent=mis?'RETRY':'REMATCH';
   $('endFoot').textContent='Your accuracy '+acc_+'%   Longest streak '+me.best+'   Damage dealt '+Math.round(me.dealt)+'   Wins '+sget('wins',0);
+  if(surv){
+    $('endTable').style.display='none';
+    $('againBtn').style.display=''; $('nextBtn').style.display='none'; $('menuBtn').style.display='none';
+    $('againBtn').textContent='REMATCH';
+    $('endFoot').innerHTML='Waves survived '+clr+' &nbsp;&nbsp; Best '+(+sget('survb',0))+'<br>Kills '+me.kills+' &nbsp;&nbsp; Accuracy '+acc_+'% &nbsp;&nbsp; Damage '+Math.round(me.dealt);
+  } else {
+    $('endTable').style.display=''; $('nextBtn').style.display=''; $('menuBtn').style.display=''; $('againBtn').style.display='';
+  }
   setTimeout(()=>{ if(mode==='end')show('end',true); },900);
 }
 // ---- setup UI ----
