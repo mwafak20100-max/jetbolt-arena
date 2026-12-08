@@ -892,13 +892,22 @@ function rrect(x,y,w,h,r){ cx_.beginPath(); cx_.moveTo(x+r,y); cx_.lineTo(x+w-r,
 function hudRects(L){ const u=L.u; const R=[ {x:L.zoom.x-L.zoom.r,y:L.zoom.y-L.zoom.r,w:L.zoom.r*2,h:L.zoom.r*2}, {x:L.pause.x-L.pause.r,y:L.pause.y-L.pause.r,w:L.pause.r*2,h:L.pause.r*2}, L.wpanel, L.cluster,
   {x:L.reload.x-L.reload.r,y:L.reload.y-L.reload.r,w:L.reload.r*2,h:L.reload.r*2}, {x:L.nade.x-L.nade.r,y:L.nade.y-L.nade.r,w:L.nade.r*2,h:L.nade.r*2+10*u}, {x:L.melee.x-L.melee.r,y:L.melee.y-L.melee.r,w:L.melee.r*2,h:L.melee.r*2+10*u},
   {x:0,y:L.top,w:L.pad+130*u,h:L.mm.y+L.mm.h-L.top+6*u}, {x:cw-170*u,y:L.top+40*u,w:170*u,h:80*u} ]; if(takeId>=0)R.push(L.take); return R; }
+function pickupZones(L){ const u=L.u, R=stickR(); const z=hudRects(L).slice();
+  z.push({x:cw*.13-R,y:ch*.72-R,w:R*2,h:R*2+22*u},{x:cw*.84-R,y:ch*.72-R,w:R*2,h:R*2+22*u});
+  return z; }
 function drawWorld(t){
   const m=MAPS[state.mapId]; const v=view(); const sx=shake>0?(Math.random()-.5)*shake*2:0, sy=shake>0?(Math.random()-.5)*shake*2:0;
+  const L=layout(), u=L.u, zones=pickupZones(L), hide={};
   drawBackground(v,m);
   cx_.save(); cx_.scale(v.k,v.k); cx_.translate(-v.x+sx/v.k,-v.y+sy/v.k);
   drawMap(v,m); drawFlags(t);
   for(const c of state.clouds)drawCloud(c,t);
-  for(const k of state.pickups)drawPickup(k,t);
+  for(const k of state.pickups){
+    let bad=false;
+    if(mode==='play'&&!demo){ const px=(k.x-v.x)*v.k, py=(k.y-v.y)*v.k, hw=22*v.k, hh=17*v.k;
+      for(const r of zones){ if(px+hw>r.x-6*u&&px-hw<r.x+r.w+6*u&&py+hh>r.y-6*u&&py-hh<r.y+r.h+6*u){bad=true;break;} } }
+    if(bad){ hide[k.id]=1; continue; }
+    drawPickup(k,t); }
   for(const mi of state.mines)drawMine(mi,t);
   for(const g of state.grenades)drawGrenade(g,t);
   for(const c of corpses)drawCorpse(c);
@@ -911,11 +920,10 @@ function drawWorld(t){
     cx_.fillStyle=p.c; if(p.o){ const s=p.s>30?p.s*(1.4-a):p.s*(.6+.4*a); cx_.beginPath(); cx_.arc(p.x,p.y,s,0,6.3); cx_.fill(); } else { const s=p.s; cx_.fillRect(p.x-s/2,p.y-s/2,s,s); } } cx_.globalAlpha=1;
   cx_.restore();
   if(demo)return;
-  const L=layout(), u=L.u, HR=hudRects(L);
   // weapon pickup names in screen space, hidden when they would touch the HUD or a control
   cx_.font='bold '+(9*u)+'px sans-serif'; cx_.textAlign='center'; cx_.fillStyle='#fff';
-  for(const k of state.pickups){ if(k.t>0||!WEAPONS[k.type])continue; const px=(k.x-v.x)*v.k, py=(k.y-v.y)*v.k-14*v.k*.6; const wd=44*u, hh=12*u;
-    if(px<wd/2||px>cw-wd/2||py<hh||py>ch-hh)continue; let bad=false; for(const r of HR){ if(px+wd/2>r.x-4&&px-wd/2<r.x+r.w+4&&py+4>r.y-4&&py-hh<r.y+r.h+4){bad=true;break;} } if(bad)continue;
+  for(const k of state.pickups){ if(hide[k.id]||k.t>0||!WEAPONS[k.type])continue; const px=(k.x-v.x)*v.k, py=(k.y-v.y)*v.k-14*v.k*.6; const wd=44*u, hh=12*u;
+    if(px<wd/2||px>cw-wd/2||py<hh||py>ch-hh)continue; let bad=false; for(const r of zones){ if(px+wd/2>r.x-4&&px-wd/2<r.x+r.w+4&&py+4>r.y-4&&py-hh<r.y+r.h+4){bad=true;break;} } if(bad)continue;
     cx_.globalAlpha=.9; cx_.fillText(WEAPONS[k.type].n.toUpperCase(),px,py); cx_.globalAlpha=1; }
   const me=state.players[human];
   if(!me.dead&&mode==='play'){ const px=((me.x+me.w/2)-v.x)*v.k, py=((me.y+14)-v.y)*v.k; const W=curW();
@@ -1152,10 +1160,10 @@ bindTap('tipsBtn',()=>{ sset('seen','0'); $('tipsBtn').textContent='TIPS WILL SH
 bindTap('resBtn',resume); bindTap('quitBtn',toMenu);
 bindTap('sndBtn',()=>{ settings.snd=settings.snd?0:1; sset('snd',settings.snd); Audio_.on=settings.snd===1; $('sndBtn').textContent='SOUND: '+(Audio_.on?'ON':'OFF'); sync(); });
 
-window.__jb={ get state(){return state;}, makeState, step, botInput, brains, MAPS, WEAPONS, settings, startMatch, get fps(){return fps;}, perf, get mode(){return mode;}, set demo(v){demo=v;}, setHuman(i){human=i;}, skillBase, clearBrains(){for(const k in brains)delete brains[k];}, get coach(){return coach;}, get takeId(){return takeId;}, set zoom(v){zoomLvl=v;}, pend, layout };
+window.__jb={ get state(){return state;}, makeState, step, botInput, brains, MAPS, WEAPONS, settings, startMatch, get fps(){return fps;}, perf, get mode(){return mode;}, set demo(v){demo=v;}, setHuman(i){human=i;}, skillBase, clearBrains(){for(const k in brains)delete brains[k];}, get coach(){return coach;}, get takeId(){return takeId;}, set zoom(v){zoomLvl=v;}, pend, layout, hudRects, pickupZones, stickR, view, get dpr(){return dpr;} };
 try{ startDemo(); }catch(e){ if(window.__err)window.__err(e&&e.message?e.message:String(e)); }
 requestAnimationFrame(frame);
 })();
 </script>
 </body>
-</html>
+ </html>
