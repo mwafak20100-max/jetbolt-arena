@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.2.4 - capture build (dev only, not the live game) -->
+<!-- Jetbolt Arena v1.2.5 - capture build (dev only, not the live game) -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ tr.me td{background:rgba(255,210,74,.12)}
 <button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
-const VER='v1.2.4';
+const VER='v1.2.5';
 const CAPTURE=/[?&]capture=1\b/.test(location.search); const CAP_SKILL=Math.max(0,Math.min(1,parseFloat((location.search.match(/[?&]skill=([0-9.]+)/)||[])[1]||'0.75')));
 (()=>{'use strict';
 // ===================================================================
@@ -1115,7 +1115,7 @@ const $=id=>document.getElementById(id);
 function show(id,on){ const e=$(id); if(e)e.classList.toggle('on',!!on); }
 // A finger tap has to start the game on every phone browser: listen for click, pointerup and touchend, with a guard so one tap fires once.
 function bindTap(id,fn){ const el=$(id); if(!el)return; let t=0;
-  const h=function(ev){ const now=Date.now(); if(now-t<450)return; t=now; gest=true; Audio_.init(); Audio_.resume(); try{ fn(ev); }catch(e){ if(window.__err)window.__err(e&&e.message?e.message:String(e)); } };
+  const h=function(ev){ if(ev&&ev.type==='click'&&ev.detail!==0)return; const now=Date.now(); if(now-t<450)return; t=now; gest=true; Audio_.init(); Audio_.resume(); try{ fn(ev); }catch(e){ if(window.__err)window.__err(e&&e.message?e.message:String(e)); } };
   el.addEventListener('click',h); el.addEventListener('pointerup',h); el.addEventListener('touchend',h,{passive:true}); }
 let curMission=-1;
 function resetFx(){ fx=[]; corpses=[]; feed=[]; banner=null; toast=null; touches.clear(); for(const k in fxJ)delete fxJ[k]; }
