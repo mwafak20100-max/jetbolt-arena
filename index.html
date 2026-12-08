@@ -1176,7 +1176,7 @@ function endMatch(){
   const mis=s.mis; if(mis){ win=!!mis.win||(mis.goal.t==='win'&&s.winner===0); draw=false; if(win&&curMission>=0)sset('ms',Math.max(+sget('ms',0),curMission+1)); }
   const surv=s.mode===3; const clr=surv&&s.surv?(s.surv.cleared||0):0; if(surv){ win=true; draw=false; sset('survb',Math.max(+sget('survb',0),clr)); }
   $('nextBtn').style.display=surv?'none':'';
-  const T=$('endTitle'); T.textContent=surv?('SURVIVED '+clr+(clr===1?' WAVE':' WAVES')):(mis?(win?'MISSION COMPLETE':'MISSION FAILED'):(draw?'DRAW':win?'VICTORY':'DEFEAT')); T.style.color=draw?'#cfe3f5':win?'#ffd24a':'#ff6b5a';
+  const T=$('endTitle'); T.textContent=surv?(clr>0?('SURVIVED '+clr+(clr===1?' WAVE':' WAVES')):'OVERRUN IN WAVE 1'):(mis?(win?'MISSION COMPLETE':'MISSION FAILED'):(draw?'DRAW':win?'VICTORY':'DEFEAT')); T.style.color=draw?'#cfe3f5':win?'#ffd24a':'#ff6b5a';
   const list=[...s.players].sort((a,b)=>(b.kills-a.kills)||(a.deaths-b.deaths));
   $('endSub').textContent=surv?('SGT: '+SGT_END[Math.max(0,clr)%SGT_END.length]):mis?('Mission '+(mis.i+1)+': '+mis.name+' - '+mis.d):s.mode===1?('Blue '+s.caps[0]+'  :  '+s.caps[1]+' Red'):(s.winner===0?'You finished first with '+me.kills+' kills.':s.players[s.winner].name+' finished first with '+s.players[s.winner].kills+' kills.');
   const t=$('endTable'); t.innerHTML='';
@@ -1225,4 +1225,4 @@ requestAnimationFrame(frame);
 })();
 </script>
 </body>
-</html>
+     </html>
