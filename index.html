@@ -1,4 +1,4 @@
-<!-- Jetbolt Arena v1.2.3 - release build -->
+<!-- Jetbolt Arena v1.2.4 - release build -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -91,7 +91,7 @@ tr.me td{background:rgba(255,210,74,.12)}
 <button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
-const VER='v1.2.3';
+const VER='v1.2.4';
 (()=>{'use strict';
 // ===================================================================
 // CONFIG / DATA
@@ -1207,7 +1207,7 @@ function sync(){ document.querySelectorAll('.opt').forEach(b=>{ const k=b.datase
 document.querySelectorAll('.opt').forEach(b=>{ const onTap=()=>{ const k=b.dataset.k, v=+b.dataset.v; gest=true;
   if(k==='map'){ if(!arenaOK(v)||settings.mode===2){ if(settings.mode===2){settings.mode=0;sset('mode',0);} else return; } settings.map=v; sset('map',v); startDemo(); }
   else { settings[k]=v; sset(k,v); if(k==='mode'&&v===1&&!MAPS[settings.map].flags){settings.map=0;sset('map',0);startDemo();} if(k==='snd')Audio_.on=v===1; }
-  sync(); }; b.addEventListener('click',onTap); b.addEventListener('pointerup',onTap); b.addEventListener('touchend',onTap,{passive:true}); });
+  sync(); }; b.addEventListener('pointerup',onTap); b.addEventListener('touchend',onTap,{passive:true}); b.addEventListener('click',e=>{ if(e.detail===0)onTap(); }); });
 sync(); refreshRec(); buildMissions();
 bindTap('goBtn',startMatch); bindTap('againBtn',()=>{ if(curMission>=0)startMission(curMission); else startMatch(); }); bindTap('menuBtn',toMenu);
 bindTap('nextBtn',()=>{ if(curMission>=0&&curMission+1<MISSIONS.length){ startMission(curMission+1); return; } let n=settings.map; for(let i=0;i<MAPS.length;i++){ n=(n+1)%(MAPS.length-1); if(arenaOK(n))break; } if(settings.mode!==2){settings.map=n;sset('map',n);} sync(); startMatch(); });
