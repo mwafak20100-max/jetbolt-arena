@@ -445,7 +445,7 @@ function drawMap(v,m){
 function drawPickup(k,t){
   if(k.t>0)return; const bob=Math.sin(t*3+k.id)*2.5; const x=k.x,y=k.y+bob;
   if(k.type==='health'){ cx_.fillStyle='#fff'; cx_.fillRect(x-10,y-10,20,20); cx_.fillStyle='#ff3b4e'; cx_.fillRect(x-3,y-8,6,16); cx_.fillRect(x-8,y-3,16,6); }
-  else { const W=WEAPONS[k.type]; cx_.fillStyle='rgba(0,0,0,.35)'; cx_.fillRect(x-14,y-9,28,18); cx_.strokeStyle=W.col; cx_.lineWidth=2; cx_.strokeRect(x-14,y-9,28,18); cx_.fillStyle=W.col; cx_.fillRect(x-9,y-2,18,4); cx_.fillRect(x-9,y-2,5,8); cx_.fillStyle='#fff'; cx_.font='bold 8px sans-serif'; cx_.textAlign='center'; cx_.fillText(W.n.toUpperCase(),x,y-12); }
+  else { const W=WEAPONS[k.type]; cx_.fillStyle='rgba(0,0,0,.35)'; cx_.fillRect(x-14,y-9,28,18); cx_.strokeStyle=W.col; cx_.lineWidth=2; cx_.strokeRect(x-14,y-9,28,18); cx_.fillStyle=W.col; cx_.fillRect(x-9,y-2,18,4); cx_.fillRect(x-9,y-2,5,8); }
 }
 function drawPlayer(p,t){
   if(p.dead)return; const x=p.x+p.w/2, fy=p.y+PH; const f=p.face; const air=!p.onGround;
@@ -489,6 +489,13 @@ function drawWorld(t){
     if(p.ring){ cx_.strokeStyle=p.c; cx_.lineWidth=5*a+1; cx_.beginPath(); cx_.arc(p.x,p.y,p.s*(1-a*a),0,6.3); cx_.stroke(); continue; }
     cx_.fillStyle=p.c; if(p.o){ const s=p.s>30?p.s*(1.4-a):p.s*(.6+.4*a); cx_.beginPath(); cx_.arc(p.x,p.y,s,0,6.3); cx_.fill(); } else { const s=p.s; cx_.fillRect(p.x-s/2,p.y-s/2,s,s); } } cx_.globalAlpha=1;
   cx_.restore();
+  // pickup labels in screen space, hidden when they would touch the HUD or a control
+  { const u=scaleUI(), b=btnRects(); cx_.font='bold '+(9*u)+'px sans-serif'; cx_.textAlign='center'; cx_.fillStyle='#fff';
+    for(const k of state.pickups){ if(k.t>0||k.type==='health')continue; const px=(k.x-v.x)*v.k, py=(k.y-v.y)*v.k-22*u*0+(-14*v.k*.6); const wdt=40*u;
+      if(px<wdt||px>cw-wdt||py<70*u||py>ch-40*u)continue;
+      let bad=false; for(const q of [b.nade,b.swap,b.pause]){ if(Math.abs(px-q.x)<q.r+wdt*.7&&Math.abs(py-q.y)<q.r+14*u){bad=true;break;} }
+      if(!bad&&px<190*u&&py<72*u)bad=true; if(bad)continue;
+      cx_.globalAlpha=.9; cx_.fillText(WEAPONS[k.type].n.toUpperCase(),px,py); cx_.globalAlpha=1; } }
   // aim line for human
   const me=state.players[human]; if(!me.dead&&mode==='play'&&!demo){ const px=((me.x+me.w/2)-v.x)*v.k, py=((me.y+14)-v.y)*v.k; cx_.strokeStyle='rgba(255,255,255,.28)'; cx_.lineWidth=1.5; cx_.setLineDash([4,7]); cx_.beginPath(); cx_.moveTo(px+Math.cos(me.aim)*30*v.k,py+Math.sin(me.aim)*30*v.k); cx_.lineTo(px+Math.cos(me.aim)*130*v.k,py+Math.sin(me.aim)*130*v.k); cx_.stroke(); cx_.setLineDash([]); }
   // offscreen enemy arrows
