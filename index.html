@@ -53,6 +53,11 @@ tr.me td{background:rgba(255,210,74,.12)}
 #rec{font-size:12px;opacity:.7;margin-top:10px}
 .tag{display:inline-block;font-size:10px;font-weight:800;background:#ffd24a;color:#2a1a05;border-radius:6px;padding:1px 5px;margin-left:5px}
 @media (max-height:420px){.card{padding:8px 14px}.row{margin:3px 0}.how{display:none}.opt{min-height:32px;padding:4px 9px}.go{padding:8px 30px;min-height:42px;font-size:19px;margin-top:6px}.go.alt{font-size:13px;padding:7px 14px}.sub{margin:3px 0 6px}h1{font-size:30px}.mapb i{height:16px}.mapb{width:80px}.mapb span{padding:2px 1px 3px;font-size:10px}#endTitle{font-size:26px}table{font-size:12px;margin:2px auto}td,th{padding:1px 8px}}
+#nameIn{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px 12px;border-radius:10px;border:2px solid #ffd24a;background:#1b1408;color:#fff;text-align:center;margin:10px 0 12px;outline:none}
+#medal{display:none;margin:4px 0 6px}
+#medal.on{display:block}
+#medal .star{font-size:46px;line-height:1;color:#ffd24a;text-shadow:0 0 20px rgba(255,210,74,.7)}
+#medal .mname{font-size:20px;font-weight:900;color:#fff;margin-top:4px;unicode-bidi:plaintext;word-break:break-word}
 </style>
 </head>
 <body>
@@ -85,11 +90,18 @@ tr.me td{background:rgba(255,210,74,.12)}
 
 <div id="rot" class="panel" style="z-index:9;background:#10202e"><div class="card" style="display:block"><div style="font-size:54px;line-height:1">&#128241;</div><h1 style="font-size:24px;margin-top:8px">ROTATE YOUR PHONE</h1><div class="sub" style="display:block">Jetbolt Arena plays in landscape.</div></div></div>
 
+<div id="namePanel" class="panel"><div class="card">
+<div style="font-size:24px;font-weight:900;color:#ffd24a;letter-spacing:1px">YOUR NAME</div>
+<div class="sub">It goes under your star when you win.</div>
+<input id="nameIn" maxlength="14" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type your name">
+<button class="go" id="nameOk">START</button>
+</div></div>
+
 <div id="pause" class="panel"><div class="card"><h1 style="font-size:30px">PAUSED</h1>
 <button class="go" id="resBtn">RESUME</button><button class="go alt" id="sndBtn">SOUND: ON</button><button class="go alt" id="quitBtn">MENU</button></div></div>
 
-<div id="end" class="panel"><div class="card"><div id="endTitle">VICTORY</div><div id="endSub" class="sub" style="display:block"></div><table id="endTable"></table><div id="endFoot" class="sub" style="display:block"></div>
-<button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="menuBtn">MENU</button></div></div>
+<div id="end" class="panel"><div class="card"><div id="endTitle">VICTORY</div><div id="medal"><div class="star">&#9733;</div><div class="mname" id="mName"></div></div><div id="endSub" class="sub" style="display:block"></div><table id="endTable"></table><div id="endFoot" class="sub" style="display:block"></div>
+<button class="go" id="againBtn">REMATCH</button><button class="go alt" id="nextBtn">NEXT ARENA</button><button class="go alt" id="shareBtn" style="display:none">SHARE</button><button class="go alt" id="menuBtn">MENU</button></div></div>
 
 <script>
 const VER='v1.2.5';
@@ -1120,6 +1132,7 @@ function bindTap(id,fn){ const el=$(id); if(!el)return; let t=0;
 let curMission=-1;
 function resetFx(){ fx=[]; corpses=[]; feed=[]; banner=null; toast=null; touches.clear(); for(const k in fxJ)delete fxJ[k]; }
 function startMatch(){
+  if(!playerName()){ askName(startMatch); return; }
   Audio_.init(); Audio_.resume();
   for(const k in brains)delete brains[k];
   const md=settings.mode; curMission=-1;
@@ -1134,6 +1147,7 @@ function startMatch(){
 }
 function startMission(i){
   const M=MISSIONS[i]; if(!M)return;
+  if(!playerName()){ askName(()=>startMission(i)); return; }
   Audio_.init(); Audio_.resume(); for(const k in brains)delete brains[k];
   state=makeState({map:M.map,mode:M.mode,bots:M.bots,diff:M.diff,time:M.time,seed:(Math.random()*1e9)|0,only:M.only});
   state.mis={i,name:M.n,d:M.d,goal:M.goal,surv:0,win:false,lose:false};
@@ -1172,6 +1186,26 @@ function resume(){ paused=false; last=0; show('pause',false); }
 function accStr(p){ if(!p||p.shots<5)return '-'; return Math.min(100,Math.round(p.hits/p.shots*100))+'%'; }
 function refreshRec(){ $('rec').textContent='Wins '+sget('wins',0)+'   Best match: '+sget('bestk',0)+' kills   \u00b7   '+VER; }
 function toMenu(){ paused=false; mode='menu'; show('pause',false);show('end',false);show('menu',true);show('setup',false); touches.clear(); Audio_.jet(0); refreshRec(); startDemo(); }
+let pendingCb=null, lastWin=null;
+function playerName(){ return String(sget('name','')||'').trim(); }
+function askName(cb){ pendingCb=cb; $('nameIn').value=playerName(); show('namePanel',true); setTimeout(()=>{try{$('nameIn').focus();}catch(e){}},60); }
+function saveName(){ const v=String($('nameIn').value||'').trim().slice(0,14); if(!v){try{$('nameIn').focus();}catch(e){} return;} sset('name',v); show('namePanel',false); const cb=pendingCb; pendingCb=null; if(cb)cb(); }
+function shareWin(){
+  const nm=playerName()||'Player';
+  const txt=nm+' won at Jetbolt Arena! Can you take the arena?';
+  const url='https://mwafak20100-max.github.io/jetbolt-arena/';
+  try{ if(tg&&tg.shareUrl){ tg.shareUrl(url,txt); return; } }catch(e){}
+  try{ if(navigator.share){ navigator.share({text:txt,url:url}); return; } }catch(e){}
+  window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(txt),'_blank');
+}
+bindTap('nameOk',saveName);
+try{ $('nameIn').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); saveName(); } }); }catch(e){}
+bindTap('shareBtn',shareWin);
+/* test hook: #wintest&name=... lands on a victory card, automated checks only */
+(function(){ const h=location.hash||''; if(!/wintest/.test(h))return;
+  const m=/name=([^&]+)/.exec(h); if(m){ try{ sset('name',decodeURIComponent(m[1]).slice(0,14)); }catch(e){} }
+  setTimeout(()=>{ try{ startMatch(); }catch(e){} setTimeout(()=>{ try{ if(state){ state.players[0].kills=9; state.winner=0; if(state.mode===1)state.winTeam=state.players[0].team; endMatch(); } }catch(e){} },1400); },900);
+})();
 function endMatch(){
   mode='end'; touches.clear(); Audio_.jet(0); const me=state.players[0]; const s=state;
   let win=false,draw=false; if(s.mode===1){ win=s.winTeam===me.team; draw=s.winTeam<0; } else win=s.winner===0;
@@ -1179,6 +1213,8 @@ function endMatch(){
   const surv=s.mode===3; const clr=surv&&s.surv?(s.surv.cleared||0):0; if(surv){ win=true; draw=false; sset('survb',Math.max(+sget('survb',0),clr)); }
   $('nextBtn').style.display=surv?'none':'';
   const T=$('endTitle'); T.textContent=surv?(clr>0?('SURVIVED '+clr+(clr===1?' WAVE':' WAVES')):'OVERRUN IN WAVE 1'):(mis?(win?'MISSION COMPLETE':'MISSION FAILED'):(draw?'DRAW':win?'VICTORY':'DEFEAT')); T.style.color=draw?'#cfe3f5':win?'#ffd24a':'#ff6b5a';
+  const won=win&&!draw; $('medal').className=won?'on':''; if(won)$('mName').textContent=playerName()||'Player';
+  $('shareBtn').style.display=won?'':'none'; lastWin=won?T.textContent:null;
   const list=[...s.players].sort((a,b)=>(b.kills-a.kills)||(a.deaths-b.deaths));
   $('endSub').textContent=surv?('SGT: '+SGT_END[Math.max(0,clr)%SGT_END.length]):mis?('Mission '+(mis.i+1)+': '+mis.name+' - '+mis.d):s.mode===1?('Blue '+s.caps[0]+'  :  '+s.caps[1]+' Red'):(s.winner===0?'You finished first with '+me.kills+' kills.':s.players[s.winner].name+' finished first with '+s.players[s.winner].kills+' kills.');
   const t=$('endTable'); t.innerHTML='';
@@ -1226,4 +1262,4 @@ requestAnimationFrame(frame);
 })();
 </script>
 </body>
-</html>
+ </html>
