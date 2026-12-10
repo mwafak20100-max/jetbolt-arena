@@ -1195,7 +1195,6 @@ function shareWin(){
   const txt=nm+' won at Jetbolt Arena! Can you take the arena?';
   const url='https://mwafak20100-max.github.io/jetbolt-arena/';
   try{ if(tg&&tg.shareUrl){ tg.shareUrl(url,txt); return; } }catch(e){}
-  try{ if(navigator.share){ navigator.share({text:txt,url:url}); return; } }catch(e){}
   window.open('https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(txt),'_blank');
 }
 bindTap('nameOk',saveName);
@@ -1262,4 +1261,4 @@ requestAnimationFrame(frame);
 })();
 </script>
 </body>
- </html>
+     </html>
