@@ -1189,7 +1189,7 @@ function toMenu(){ paused=false; mode='menu'; show('pause',false);show('end',fal
 let pendingCb=null, lastWin=null;
 function playerName(){ return String(sget('name','')||'').trim(); }
 function askName(cb){ pendingCb=cb; $('nameIn').value=playerName(); show('namePanel',true); setTimeout(()=>{try{$('nameIn').focus();}catch(e){}},60); }
-function saveName(){ const v=String($('nameIn').value||'').trim().slice(0,14); if(!v){try{$('nameIn').focus();}catch(e){} return;} sset('name',v); show('namePanel',false); const cb=pendingCb; pendingCb=null; if(cb)cb(); }
+function saveName(){ const v=String($('nameIn').value||'').trim().slice(0,14); if(!v){$('nameIn').value='Guest';return saveName();} sset('name',v); show('namePanel',false); const cb=pendingCb; pendingCb=null; if(cb)cb(); }
 function shareWin(){
   const nm=playerName()||'Player';
   const txt=nm+' won at Jetbolt Arena! Can you take the arena?';
