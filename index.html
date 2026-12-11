@@ -636,7 +636,7 @@ let state=null, mode='menu', paused=false, human=0, fx=[], corpses=[], shake=0, 
 const touches=new Map(); const keys={}; let mouse={x:0,y:0,down:false,has:false};
 const pend={nade:false,swap:false,reload:false,melee:false,take:false}; const hinput={ax:0,jet:0,aim:0,fire:false,nade:false,swap:false,reload:false,melee:false,take:false};
 const touchCap=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-function checkRot(){ const b=touchCap&&mode==='play'&&window.innerHeight>window.innerWidth*1.05; if(b!==rotBlock){ rotBlock=b; document.getElementById('rot').classList.toggle('on',b); if(b){touches.clear();} else {last=0;} } }
+function checkRot(){ const b=touchCap&&mode==='play'&&!window.__rotGo&&window.innerHeight>window.innerWidth*1.05; if(b!==rotBlock){ rotBlock=b; document.getElementById('rot').classList.toggle('on',b); if(b){touches.clear();} else {last=0;} } }
 function resize(){
   cw=Math.max(200,window.innerWidth); ch=Math.max(200,window.innerHeight);
   dpr=Math.min(window.devicePixelRatio||1,1.75); while(cw*ch*dpr*dpr>2.4e6&&dpr>1)dpr-=.25;
